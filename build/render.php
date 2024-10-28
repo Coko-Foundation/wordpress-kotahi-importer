@@ -71,20 +71,20 @@ if( ! empty( $attributes['blockHeader'] ) && ! empty( $attributes['showHeader'] 
 }
 
 if (! empty( $attributes['numberOfPosts'] ) ) {
-	$numberOfPosts =$attributes['numberOfPosts'];
+	$numberOfPosts = $attributes['numberOfPosts'];
 } 
 
 if (! empty( $attributes['showDate'] ) ) {
-	$showDate =$attributes['showDate'];
+	$showDate = $attributes['showDate'];
 } 
 
 if (! empty( $attributes['showAuthor'] ) ) {
-	$showAuthor =$attributes['showAuthor'];
+	$showAuthor = $attributes['showAuthor'];
 } 
 
 $styleType = '';
 if (! empty( $attributes['styleType'] ) ) {
-	$styleType =$attributes['styleType'];
+	$styleType = $attributes['styleType'];
 } 
 
 
@@ -96,10 +96,6 @@ if($willWork) {
 }
 
 $block_content = '<div ' . get_block_wrapper_attributes() . '>' . 
- '<style>
-   .nobullets { list-style-type: none; padding-inline: 0;} 
-	 .orderedlist { list-style-type: decimal; }
-</style>' .
 	$header . $content . '</div>';
 
 echo wp_kses_post( $block_content );
