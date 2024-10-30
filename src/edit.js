@@ -122,11 +122,13 @@ export default function Edit({ attributes, setAttributes }) {
     if (!numberOfPosts) {
       setAttributes({ numberOfPosts: 5 });
     }
-    if (!kotahiUrl) {
+
+    if (!kotahiUrl && !workingUrl) {
       setAttributes({ kotahiUrl: defaultKotahiUrl });
     }
 
     if (workingUrl) {
+      setAttributes({ kotahiUrl: workingUrl});
       setStatus("Recheck");
     }
 
@@ -295,7 +297,12 @@ export default function Edit({ attributes, setAttributes }) {
           <TextControl
             label={__("Max number of posts to show", "kotahi-importer")}
             value={numberOfPosts}
-            onChange={(value) => setAttributes({ numberOfPosts: value })}
+            type="number"
+            onChange={(value) =>
+              setAttributes({
+                numberOfPosts: value,
+              })
+            }
           />
           <ToggleControl
             checked={showAuthor}
