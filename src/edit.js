@@ -72,8 +72,9 @@ const getDataFromUrl = async (url) => {
         .getAttribute("href");
       const title = article.querySelector(".article-title a").textContent;
       const author = article.querySelector(".author-name").textContent;
+      const topics = article.querySelector(".topics").textContent;
       const date = article.querySelector("time").textContent;
-      return { url: articleUrl, title, author, date };
+      return { url: articleUrl, title, author, date, topics };
     });
     return { success: true, data };
   } catch (error) {
@@ -101,6 +102,7 @@ export default function Edit({ attributes, setAttributes }) {
     data,
     showAuthor,
     showDate,
+    showTopic,
     showHeader,
     blockHeader,
     workingUrl,
@@ -322,6 +324,15 @@ export default function Edit({ attributes, setAttributes }) {
               })
             }
           />
+          <ToggleControl
+            checked={showTopic}
+            label={__("Show topic", "kotahi-importer")}
+            onChange={() =>
+              setAttributes({
+                showTopic: !showTopic,
+              })
+            }
+          />
           <hr />
           <SelectControl
             value={styleType}
@@ -347,8 +358,10 @@ export default function Edit({ attributes, setAttributes }) {
 						.orderedlist { list-style-type: decimal; }
 						.blocks { list-style-type: none; display: flex; flex-wrap: wrap; margin: 0; padding: 0; gap: 1em;}
 						.blocks li { display: flex; flex-direction: column; margin: 0; padding: 0; padding: 1em; border: 1px solid #ccc; border-radius: 5px; width: 40%; }
+						.kotahi_topics:after { content: ", "; margin-right: 0; }
 						.kotahi_author:after { content: ", "; margin-right: 0; }
 						.kotahi_date:before { content: ", "; margin-right: 0;}
+						.blocks .kotahi_topics:after { content: ""; }
 						.blocks .kotahi_author:after { content: ""; }
 						.blocks .kotahi_date:before { content: ""; }
 
@@ -358,11 +371,17 @@ export default function Edit({ attributes, setAttributes }) {
         {kotahiWorks && data && data.length ? (
           <ul className={styleType}>
             {data
-              .slice(0, Math.min(numberOfPosts, data.length))
+              .slice(0, Math.min(numberOfPosts || 5, data.length))
               .map((item, index) => {
                 const linkingUrl = new URL(item.url, kotahiUrl);
                 return (
                   <li key={index} className="kotahi_article">
+                    {showTopic &&
+                      item.topics &&
+                      item?.topics?.trim()?.length > 0 &&
+                      styleType !== "blocks" && (
+                        <span className="kotahi_topics">{item.topics}</span>
+                      )}
                     {showAuthor && item.author && styleType !== "blocks" && (
                       <span className="kotahi_author">{item.author}</span>
                     )}

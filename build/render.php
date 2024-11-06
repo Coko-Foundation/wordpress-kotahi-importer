@@ -13,7 +13,7 @@ if (!function_exists('str_get_html'))   {
  * @see https://github.com/WordPress/gutenberg/blob/trunk/docs/reference-guides/block-api/block-metadata.md#render
  */
 if (!function_exists('getUrlContent'))   {
-	function getUrlContent($url, $max, $showDate, $showAuthor, $styleType) {
+	function getUrlContent($url, $max, $showDate, $showAuthor, $styleType, $showTopic) {
 		// This works for remote, not for local!
 		try  {
 		$string = @file_get_contents($url);
@@ -28,11 +28,15 @@ if (!function_exists('getUrlContent'))   {
 			if($count < $max) {
 				$count = $count + 1;
 				$output = $output . '<li class="kotahi_article">';
+				$topics = $article->find('.topics', 0)->plaintext;
 				$title = $article->find('.article-title', 0)->plaintext;
 				$author = $article->find('.author-name', 0)->plaintext;
 				/* TODO: add the base URL to this! */
 				$url = $article->find('.article-title a', 0)->href;
 				$date = $article->find('time', 0)->plaintext;
+				if($showTopic && $topics && trim($topics) !== "") {
+					$output = $output . '<span class="kotahi_topics">' . $topics . "</span>, ";
+				}
 				if($showAuthor && $author) {
 					$output = $output . '<span class="kotahi_author">'.$author . "</span>, ";
 				}
@@ -57,6 +61,7 @@ $willWork = true; // Set this to false if we can't get it to work.
 $numberOfPosts = 5;
 $showDate = false;
 $showAuthor = false;
+$showTopic = false;
 
 if (! empty( $attributes['workingUrl'] ) ) {
 	$url = $attributes['workingUrl'] ;
@@ -82,6 +87,10 @@ if (! empty( $attributes['showAuthor'] ) ) {
 	$showAuthor = $attributes['showAuthor'];
 } 
 
+if (! empty( $attributes['showTopic'] ) ) {
+	$showTopic = $attributes['showTopic'];
+} 
+
 $styleType = '';
 if (! empty( $attributes['styleType'] ) ) {
 	$styleType = $attributes['styleType'];
@@ -90,7 +99,7 @@ if (! empty( $attributes['styleType'] ) ) {
 
 if($willWork) {
 	// Try to download the content.
-	$content = getUrlContent( $attributes['workingUrl'], $numberOfPosts, $showDate, $showAuthor, $styleType );
+	$content = getUrlContent( $attributes['workingUrl'], $numberOfPosts, $showDate, $showAuthor, $styleType, $showTopic );
 } else {
 	$content = `<p>Something is wrong with the settings.</p>`;
 }

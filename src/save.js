@@ -24,6 +24,7 @@ export default function save({ attributes }) {
     numberOfPosts,
     showAuthor,
     showDate,
+    showTopic,
     showHeader,
     blockHeader,
     workingUrl,
