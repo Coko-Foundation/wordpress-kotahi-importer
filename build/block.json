@@ -31,6 +31,12 @@
     },
     "styleType": {
       "type": "string"
+    },
+    "useCollection": {
+      "type": "boolean"
+    },
+    "collectionName": {
+      "type": "string"
     }
   },
   "supports": {

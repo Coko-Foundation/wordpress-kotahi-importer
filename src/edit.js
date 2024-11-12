@@ -83,18 +83,6 @@ const getDataFromUrl = async (url) => {
   }
 };
 
-const getCollections = async () => {
-  const collectionNames = [];
-  // TODO: fetch collectionNames from Kotahi GraphQL API
-  return collectionNames;
-};
-
-const getTopics = async () => {
-  const topicNames = [];
-  // TODO: fetch topics from from Kotahi GraphQL API
-  return topicNames;
-};
-
 export default function Edit({ attributes, setAttributes }) {
   const {
     kotahiUrl,
@@ -108,15 +96,14 @@ export default function Edit({ attributes, setAttributes }) {
     workingUrl,
     styleType,
     useCollection,
-    useTopic,
     collectionName,
-    topicName,
   } = attributes;
+
+  console.log(attributes)
 
   const [kotahiWorks, setKotahiWorks] = useState(Boolean(workingUrl));
   const [status, setStatus] = useState("Check");
   const [collectionNames, setCollectionNames] = useState([]);
-  const [topicNames, setTopicNames] = useState([]);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -130,7 +117,7 @@ export default function Edit({ attributes, setAttributes }) {
     }
 
     if (workingUrl) {
-      setAttributes({ kotahiUrl: workingUrl});
+      setAttributes({ kotahiUrl: workingUrl });
       setStatus("Recheck");
     }
 
@@ -140,44 +127,36 @@ export default function Edit({ attributes, setAttributes }) {
   }, [numberOfPosts, data, workingUrl, setStatus, setAttributes, blockHeader]);
 
   useEffect(() => {
-    const handleGetCollections = async () => {
-      const newCollectionNames = await getCollections();
-      return newCollectionNames;
+    const getCollections = async (url) => {
+      let collectionNames = [];
+      try {
+        const response = await fetch(`${url}api/collections.json`, {
+          mode: "cors",
+        });
+        const result = await response.json();
+        collectionNames = result.collections.map(
+          (collection) => collection.formData.title
+        );
+
+        if (collectionNames.length) {
+          console.log("Collections found: ", collectionNames);
+          setCollectionNames(collectionNames);
+        } else {
+          console.log("No collections found.");
+          setCollectionNames([]);
+          // Turn this on if you wnat to disable the selector when no collections are found
+          // setAttributes({ useCollection: false });
+        }
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
     };
+
     if (useCollection) {
       console.log("Looking for collections!");
-      const newCollectionNames = handleGetCollections();
-      if (newCollectionNames.length) {
-        console.log("Collections found: ", newCollectionNames);
-        setCollectionNames(newCollectionNames);
-      } else {
-        console.log("No collections found.");
-        setCollectionNames([]);
-        // Turn this on if you wnat to disable the selector when no collections are found
-        // setAttributes({ useCollection: false });
-      }
+      getCollections(kotahiUrl);
     }
   }, [useCollection]);
-
-  useEffect(() => {
-    const handleGetTopics = async () => {
-      const newTopicNames = await getTopics();
-      return newTopicNames;
-    };
-    if (useTopic) {
-      console.log("Looking for topics!");
-      const newTopicNames = handleGetTopics();
-      if (newTopicNames.length) {
-        console.log("Topics found: ", newTopicNames);
-        setTopicNames(newTopicNames);
-      } else {
-        console.log("No topics found.");
-        setTopicNames([]);
-        // Turn this on if you wnat to disable the selector when no topics are found
-        // setAttributes({ useTopic: false });
-      }
-    }
-  }, [useTopic]);
 
   return (
     <>
@@ -225,32 +204,6 @@ export default function Edit({ attributes, setAttributes }) {
             </p>
           )}
           <ToggleControl
-            checked={useTopic}
-            label={__("Use topic", "kotahi-importer")}
-            onChange={() =>
-              setAttributes({
-                useTopic: !useTopic,
-              })
-            }
-          />
-          {useTopic &&
-            (topicNames.length ? (
-              <SelectControl
-                value={topicName}
-                label={__("Choose topic", "kotahi-importer")}
-                options={topicNames.map((thsiTopicName) => {
-                  return { label: thsiTopicName, value: thsiTopicName };
-                })}
-                onChange={(newTopicName) =>
-                  setAttributes({
-                    topicName: newTopicName,
-                  })
-                }
-              />
-            ) : (
-              <p>No topics found!</p>
-            ))}
-          <ToggleControl
             checked={useCollection}
             label={__("Use collection", "kotahi-importer")}
             onChange={() =>
@@ -277,7 +230,7 @@ export default function Edit({ attributes, setAttributes }) {
                 }
               />
             ) : (
-              <p>No collections found!</p>
+              collectionName ? <p>{collectionName}</p> : <p>No collections found!</p>
             ))}
           <hr />
           <ToggleControl

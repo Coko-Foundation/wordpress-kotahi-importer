@@ -109,16 +109,6 @@ const getDataFromUrl = async url => {
     };
   }
 };
-const getCollections = async () => {
-  const collectionNames = [];
-  // TODO: fetch collectionNames from Kotahi GraphQL API
-  return collectionNames;
-};
-const getTopics = async () => {
-  const topicNames = [];
-  // TODO: fetch topics from from Kotahi GraphQL API
-  return topicNames;
-};
 function Edit({
   attributes,
   setAttributes
@@ -135,14 +125,12 @@ function Edit({
     workingUrl,
     styleType,
     useCollection,
-    useTopic,
-    collectionName,
-    topicName
+    collectionName
   } = attributes;
+  console.log(attributes);
   const [kotahiWorks, setKotahiWorks] = (0,react__WEBPACK_IMPORTED_MODULE_3__.useState)(Boolean(workingUrl));
   const [status, setStatus] = (0,react__WEBPACK_IMPORTED_MODULE_3__.useState)("Check");
   const [collectionNames, setCollectionNames] = (0,react__WEBPACK_IMPORTED_MODULE_3__.useState)([]);
-  const [topicNames, setTopicNames] = (0,react__WEBPACK_IMPORTED_MODULE_3__.useState)([]);
   const [message, setMessage] = (0,react__WEBPACK_IMPORTED_MODULE_3__.useState)("");
   (0,react__WEBPACK_IMPORTED_MODULE_3__.useEffect)(() => {
     // Is there a better way to do this?
@@ -169,43 +157,32 @@ function Edit({
     }
   }, [numberOfPosts, data, workingUrl, setStatus, setAttributes, blockHeader]);
   (0,react__WEBPACK_IMPORTED_MODULE_3__.useEffect)(() => {
-    const handleGetCollections = async () => {
-      const newCollectionNames = await getCollections();
-      return newCollectionNames;
+    const getCollections = async url => {
+      let collectionNames = [];
+      try {
+        const response = await fetch(`${url}api/collections.json`, {
+          mode: "cors"
+        });
+        const result = await response.json();
+        collectionNames = result.collections.map(collection => collection.formData.title);
+        if (collectionNames.length) {
+          console.log("Collections found: ", collectionNames);
+          setCollectionNames(collectionNames);
+        } else {
+          console.log("No collections found.");
+          setCollectionNames([]);
+          // Turn this on if you wnat to disable the selector when no collections are found
+          // setAttributes({ useCollection: false });
+        }
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
     };
     if (useCollection) {
       console.log("Looking for collections!");
-      const newCollectionNames = handleGetCollections();
-      if (newCollectionNames.length) {
-        console.log("Collections found: ", newCollectionNames);
-        setCollectionNames(newCollectionNames);
-      } else {
-        console.log("No collections found.");
-        setCollectionNames([]);
-        // Turn this on if you wnat to disable the selector when no collections are found
-        // setAttributes({ useCollection: false });
-      }
+      getCollections(kotahiUrl);
     }
   }, [useCollection]);
-  (0,react__WEBPACK_IMPORTED_MODULE_3__.useEffect)(() => {
-    const handleGetTopics = async () => {
-      const newTopicNames = await getTopics();
-      return newTopicNames;
-    };
-    if (useTopic) {
-      console.log("Looking for topics!");
-      const newTopicNames = handleGetTopics();
-      if (newTopicNames.length) {
-        console.log("Topics found: ", newTopicNames);
-        setTopicNames(newTopicNames);
-      } else {
-        console.log("No topics found.");
-        setTopicNames([]);
-        // Turn this on if you wnat to disable the selector when no topics are found
-        // setAttributes({ useTopic: false });
-      }
-    }
-  }, [useTopic]);
   return /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_1__.InspectorControls, {
       children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsxs)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.PanelBody, {
@@ -264,26 +241,6 @@ function Edit({
           },
           children: message
         }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.ToggleControl, {
-          checked: useTopic,
-          label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)("Use topic", "kotahi-importer"),
-          onChange: () => setAttributes({
-            useTopic: !useTopic
-          })
-        }), useTopic && (topicNames.length ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.SelectControl, {
-          value: topicName,
-          label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)("Choose topic", "kotahi-importer"),
-          options: topicNames.map(thsiTopicName => {
-            return {
-              label: thsiTopicName,
-              value: thsiTopicName
-            };
-          }),
-          onChange: newTopicName => setAttributes({
-            topicName: newTopicName
-          })
-        }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
-          children: "No topics found!"
-        })), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.ToggleControl, {
           checked: useCollection,
           label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_0__.__)("Use collection", "kotahi-importer"),
           onChange: () => setAttributes({
@@ -301,6 +258,8 @@ function Edit({
           onChange: newCollectionName => setAttributes({
             collectionName: newCollectionName
           })
+        }) : collectionName ? /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
+          children: collectionName
         }) : /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("p", {
           children: "No collections found!"
         })), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)("hr", {}), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_4__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_2__.ToggleControl, {
@@ -552,7 +511,7 @@ module.exports = window["wp"]["i18n"];
   \************************/
 /***/ ((module) => {
 
-module.exports = /*#__PURE__*/JSON.parse('{"$schema":"https://schemas.wp.org/trunk/block.json","apiVersion":3,"name":"create-block/kotahi-importer","version":"0.1.0","title":"Kotahi Importer","category":"widgets","description":"Link to Kotahi articles.","example":{},"attributes":{"workingUrl":{"type":"string"},"numberOfPosts":{"type":"string"},"showHeader":{"type":"boolean"},"blockHeader":{"type":"string"},"showAuthor":{"type":"boolean"},"showDate":{"type":"boolean"},"showTopic":{"type":"boolean"},"styleType":{"type":"string"}},"supports":{"color":{"background":false,"text":true},"html":false,"typography":{"fontSize":true}},"textdomain":"kotahi-importer","editorScript":"file:./index.js","render":"file:./render.php"}');
+module.exports = /*#__PURE__*/JSON.parse('{"$schema":"https://schemas.wp.org/trunk/block.json","apiVersion":3,"name":"create-block/kotahi-importer","version":"0.1.0","title":"Kotahi Importer","category":"widgets","description":"Link to Kotahi articles.","example":{},"attributes":{"workingUrl":{"type":"string"},"numberOfPosts":{"type":"string"},"showHeader":{"type":"boolean"},"blockHeader":{"type":"string"},"showAuthor":{"type":"boolean"},"showDate":{"type":"boolean"},"showTopic":{"type":"boolean"},"styleType":{"type":"string"},"useCollection":{"type":"boolean"},"collectionName":{"type":"string"}},"supports":{"color":{"background":false,"text":true},"html":false,"typography":{"fontSize":true}},"textdomain":"kotahi-importer","editorScript":"file:./index.js","render":"file:./render.php"}');
 
 /***/ })
 
