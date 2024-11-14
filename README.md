@@ -20,7 +20,7 @@ To stop the development server, use `Ctrl-C`. To stop the WordPress site, use `w
 
 ## Installing on other installs of WordPress
 
-To build the plugin, run `npm run build`. (Note that I modified this from the default – there's something slightly odd about the default build script, and it wasn't copying all the files that it needed to). Zip the `build` directory and upload it to your WordPress site as you would any other plugin. That could also be uploaded to the WordPress plugins directory.
+To build the plugin only if the `build/index.js` is not minified, run `npm run build`. (Note that I modified this from the default – there's something slightly odd about the default build script, and it wasn't copying all the files that it needed to). Zip the files in `wordpress-kotahi-importer` directory excluding the folder `node_modules`,and file `package-lock.json`. Then upload it to your WordPress site as you would any other plugin (The zip upload was successful with Wordpress 6.7). That could also be uploaded to the WordPress plugins directory.
 
 ## How this works, basics
 
@@ -33,7 +33,6 @@ The rendering interface is what's used to render the block when the client reque
 ## Current issues
 
  - There are two different ways this could be done: pulling from Flax, or pulling from Kotahi's GraphQL interface. Getting data from Flax is relatively easy, but it's not as flexible as getting data from Kotahi. The current implementation is pulling from Flax, but that only lets us select what's available in the Flax template. (You could get information from a collection if you pointed the Flax implementation at a Flax URL that pulled data from a collection.) I had trouble getting data out Kotahi's GraphQL API, though that should be fairly straightforward to implement. 
- - This is still running into a CORS issue when run in the wild. I think to resolve this we're going to need to add headers to the Flax server (or Kotahi server) to allow requests from the WordPress site. This is a bit of a pain, but it's the only way to get around the CORS issue. I think optimally that would be set dynamically in Kotahi itself.
 
 ## Future work
 

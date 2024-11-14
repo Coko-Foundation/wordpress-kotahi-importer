@@ -55,7 +55,7 @@ import { useEffect, useState } from "react";
  * @return {Element} Element to render.
  */
 
-const defaultKotahiUrl = "https://kotahi.cokodemo.net/Journalworkflow/"; // "https://kotahidev.cloud68.co/kotahi/";
+const defaultKotahiUrl = "https://kotahidev.cloud68.co/kotahi/";
 
 const defaultHeader = "Latest articles from Kotahi:";
 
