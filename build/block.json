@@ -12,7 +12,7 @@
       "type": "string"
     },
     "numberOfPosts": {
-      "type": "number"
+      "type": "string"
     },
     "showHeader": {
       "type": "boolean"
@@ -25,6 +25,18 @@
     },
     "showDate": {
       "type": "boolean"
+    },
+    "showTopic": {
+      "type": "boolean"
+    },
+    "styleType": {
+      "type": "string"
+    },
+    "useCollection": {
+      "type": "boolean"
+    },
+    "collectionName": {
+      "type": "string"
     }
   },
   "supports": {

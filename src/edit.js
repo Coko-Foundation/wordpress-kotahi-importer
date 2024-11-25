@@ -32,6 +32,7 @@ import {
   ToggleControl,
   SelectControl,
   Button,
+  Tooltip,
 } from "@wordpress/components";
 
 /**
@@ -55,43 +56,75 @@ import { useEffect, useState } from "react";
  * @return {Element} Element to render.
  */
 
-const defaultKotahiUrl = "https://kotahidev.cloud68.co/kotahi/";
-
 const defaultHeader = "Latest articles from Kotahi:";
 
-const getDataFromUrl = async (url) => {
+const getCollections = async (url) => {
   try {
-    const response = await fetch(url);
-    const htmlString = await response.text();
-    var doc = new DOMParser().parseFromString(htmlString, "text/html");
-    const articles = doc.querySelectorAll("article");
-    const data = Array.from(articles).map((article) => {
-      // console.log(article);
-      const articleUrl = article
-        .querySelector(".article-title a")
-        .getAttribute("href");
-      const title = article.querySelector(".article-title a").textContent;
-      const author = article.querySelector(".author-name").textContent;
-      const date = article.querySelector("time").textContent;
-      return { url: articleUrl, title, author, date };
+    const response = await fetch(
+      `${url}api/collections.json?_=${new Date().getTime()}`,
+      {
+        mode: "cors",
+      }
+    );
+    const result = await response.json();
+    const collectionsList = result.collections
+
+    return collectionsList;
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  }
+};
+
+const getDataFromUrl = async (url, useCollection, collectionName) => {
+  try {
+    let manuscriptIds = [];
+    let collection;
+    if (useCollection) {
+      const collections = await getCollections(url);
+      collection = collections.find(
+        (collection) => collection.formData.title === collectionName
+      );
+      manuscriptIds = collection.manuscripts.map((manuscript) => manuscript.id);
+      // console.log(collection, collectionName, manuscriptIds);
+    }
+
+    let articles = [];
+    const response = await fetch(
+      `${url}api/articles.json?_=${new Date().getTime()}`,
+      {
+        mode: "cors",
+      }
+    );
+
+    const result = await response.json();
+    // console.log(manuscriptIds)
+    articles = collection
+      ? result.articles.filter((article) => manuscriptIds.includes(article.id))
+      : result.articles;
+
+    const data = articles.map((article) => {
+      // console.log('article', article);
+      const articleUrl = `${url}/articles/${article.shortId}/index.html`;
+      const title = article.headerInfo.title;
+      const author = article.headerInfo.authorNames
+        ? article.headerInfo.authorNames
+            .map((author) => `${author.firstName} ${author.lastName}`)
+            .join(",")
+        : "";
+      const topics = article.headerInfo.topics;
+      const getDate = new Date(article.headerInfo.publishedOn);
+      const date = getDate.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+      return { url: articleUrl, title, author, date, topics };
     });
     return { success: true, data };
   } catch (error) {
     console.error("Error fetching!", error);
     return { success: false, data: [] };
   }
-};
-
-const getCollections = async () => {
-  const collectionNames = [];
-  // TODO: fetch collectionNames from Kotahi GraphQL API
-  return collectionNames;
-};
-
-const getTopics = async () => {
-  const topicNames = [];
-  // TODO: fetch topics from from Kotahi GraphQL API
-  return topicNames;
 };
 
 export default function Edit({ attributes, setAttributes }) {
@@ -101,21 +134,52 @@ export default function Edit({ attributes, setAttributes }) {
     data,
     showAuthor,
     showDate,
+    showTopic,
     showHeader,
     blockHeader,
     workingUrl,
     styleType,
     useCollection,
-    useTopic,
     collectionName,
-    topicName,
   } = attributes;
+
+  // console.log(kotahiUrl)
 
   const [kotahiWorks, setKotahiWorks] = useState(Boolean(workingUrl));
   const [status, setStatus] = useState("Check");
   const [collectionNames, setCollectionNames] = useState([]);
-  const [topicNames, setTopicNames] = useState([]);
   const [message, setMessage] = useState("");
+
+  const setCollections = async (url) => {
+    let collectionNames = [];
+    if (url) {
+      try {
+        const collections = await getCollections(url);
+        if (collections) {
+          collectionNames = collections.map(
+            (collection) => collection.formData.title
+          );
+
+          if (collectionNames.length) {
+            // console.log("Collections found: ", collectionNames);
+            if (collectionName) {
+              setCollectionNames(collectionNames);
+            } else {
+              setCollectionNames(collectionNames);
+              setAttributes({ collectionName: collectionNames[0]})
+            }
+          } else {
+            console.log("No collections found.");
+            setCollectionNames([]);
+            // Turn this on if you wnat to disable the selector when no collections are found
+            // setAttributes({ useCollection: false });
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    }
+  };
 
   useEffect(() => {
     // Is there a better way to do this?
@@ -123,91 +187,62 @@ export default function Edit({ attributes, setAttributes }) {
       setAttributes({ numberOfPosts: 5 });
     }
 
-    if (!kotahiUrl && !workingUrl) {
-      setAttributes({ kotahiUrl: defaultKotahiUrl });
-    }
-
     if (workingUrl) {
-      setAttributes({ kotahiUrl: workingUrl});
+      setAttributes({ kotahiUrl: workingUrl });
       setStatus("Recheck");
     }
 
     if (!blockHeader) {
       setAttributes({ blockHeader: defaultHeader });
     }
+
+    if (useCollection && collectionName) {
+      setCollections(kotahiUrl)
+    }
   }, [numberOfPosts, data, workingUrl, setStatus, setAttributes, blockHeader]);
 
   useEffect(() => {
-    const handleGetCollections = async () => {
-      const newCollectionNames = await getCollections();
-      return newCollectionNames;
-    };
-    if (useCollection) {
+    if (useCollection && kotahiUrl) {
       console.log("Looking for collections!");
-      const newCollectionNames = handleGetCollections();
-      if (newCollectionNames.length) {
-        console.log("Collections found: ", newCollectionNames);
-        setCollectionNames(newCollectionNames);
-      } else {
-        console.log("No collections found.");
-        setCollectionNames([]);
-        // Turn this on if you wnat to disable the selector when no collections are found
-        // setAttributes({ useCollection: false });
-      }
+      setCollections(kotahiUrl);
     }
   }, [useCollection]);
-
-  useEffect(() => {
-    const handleGetTopics = async () => {
-      const newTopicNames = await getTopics();
-      return newTopicNames;
-    };
-    if (useTopic) {
-      console.log("Looking for topics!");
-      const newTopicNames = handleGetTopics();
-      if (newTopicNames.length) {
-        console.log("Topics found: ", newTopicNames);
-        setTopicNames(newTopicNames);
-      } else {
-        console.log("No topics found.");
-        setTopicNames([]);
-        // Turn this on if you wnat to disable the selector when no topics are found
-        // setAttributes({ useTopic: false });
-      }
-    }
-  }, [useTopic]);
 
   return (
     <>
       <InspectorControls>
         <PanelBody title={__("Settings", "kotahi-importer")}>
           <div style={{ display: "flex", alignItems: "center" }}>
-            <TextControl
-              label={__("Flax URL", "kotahi-importer")}
-              value={kotahiUrl}
-              onChange={(value) => {
-                setMessage("");
-                setAttributes({ kotahiUrl: value });
-              }}
-            />
+            <Tooltip text="https://flax-domain/group-name/">
+              <TextControl
+                label={__("Flax URL", "kotahi-importer")}
+                value={kotahiUrl}
+                placeholder="https://flax-domain/group-name/"
+                onChange={(value) => {
+                  setMessage("");
+                  setAttributes({ kotahiUrl: value });
+                }}
+              />
+            </Tooltip>
             <Button
               variant="secondary"
               style={{ marginLeft: "1em", height: "30px" }}
               onClick={async () => {
                 setMessage("");
                 setStatus("Loading...");
-                getDataFromUrl(kotahiUrl).then((result) => {
-                  if (result.success) {
-                    setAttributes({ data: result.data });
-                    setAttributes({ workingUrl: kotahiUrl });
-                    setStatus("Recheck");
-                    setKotahiWorks(true);
-                    // TODO: this should also get topics and collections!
-                  } else {
-                    setStatus("Check");
-                    setMessage("URL failed.");
+                getDataFromUrl(kotahiUrl, useCollection, collectionName).then(
+                  (result) => {
+                    if (result.success) {
+                      setAttributes({ data: result.data });
+                      setAttributes({ workingUrl: kotahiUrl });
+                      setStatus("Recheck");
+                      setKotahiWorks(true);
+                    } else {
+                      setStatus("Check");
+                      setMessage("URL failed.");
+                    }
                   }
-                });
+                );
                 // setTimeout(() => {
                 //   setAttributes({ workingUrl: kotahiUrl });
                 //   setStatus("Recheck");
@@ -222,32 +257,6 @@ export default function Edit({ attributes, setAttributes }) {
               {message}
             </p>
           )}
-          <ToggleControl
-            checked={useTopic}
-            label={__("Use topic", "kotahi-importer")}
-            onChange={() =>
-              setAttributes({
-                useTopic: !useTopic,
-              })
-            }
-          />
-          {useTopic &&
-            (topicNames.length ? (
-              <SelectControl
-                value={topicName}
-                label={__("Choose topic", "kotahi-importer")}
-                options={topicNames.map((thsiTopicName) => {
-                  return { label: thsiTopicName, value: thsiTopicName };
-                })}
-                onChange={(newTopicName) =>
-                  setAttributes({
-                    topicName: newTopicName,
-                  })
-                }
-              />
-            ) : (
-              <p>No topics found!</p>
-            ))}
           <ToggleControl
             checked={useCollection}
             label={__("Use collection", "kotahi-importer")}
@@ -322,6 +331,15 @@ export default function Edit({ attributes, setAttributes }) {
               })
             }
           />
+          <ToggleControl
+            checked={showTopic}
+            label={__("Show topic", "kotahi-importer")}
+            onChange={() =>
+              setAttributes({
+                showTopic: !showTopic,
+              })
+            }
+          />
           <hr />
           <SelectControl
             value={styleType}
@@ -347,8 +365,10 @@ export default function Edit({ attributes, setAttributes }) {
 						.orderedlist { list-style-type: decimal; }
 						.blocks { list-style-type: none; display: flex; flex-wrap: wrap; margin: 0; padding: 0; gap: 1em;}
 						.blocks li { display: flex; flex-direction: column; margin: 0; padding: 0; padding: 1em; border: 1px solid #ccc; border-radius: 5px; width: 40%; }
+						.kotahi_topics:after { content: ", "; margin-right: 0; }
 						.kotahi_author:after { content: ", "; margin-right: 0; }
 						.kotahi_date:before { content: ", "; margin-right: 0;}
+						.blocks .kotahi_topics:after { content: ""; }
 						.blocks .kotahi_author:after { content: ""; }
 						.blocks .kotahi_date:before { content: ""; }
 
@@ -358,11 +378,17 @@ export default function Edit({ attributes, setAttributes }) {
         {kotahiWorks && data && data.length ? (
           <ul className={styleType}>
             {data
-              .slice(0, Math.min(numberOfPosts, data.length))
+              .slice(0, Math.min(numberOfPosts || 5, data.length))
               .map((item, index) => {
                 const linkingUrl = new URL(item.url, kotahiUrl);
                 return (
                   <li key={index} className="kotahi_article">
+                    {showTopic &&
+                      item.topics &&
+                      item?.topics?.trim()?.length > 0 &&
+                      styleType !== "blocks" && (
+                        <span className="kotahi_topics">{item.topics}</span>
+                      )}
                     {showAuthor && item.author && styleType !== "blocks" && (
                       <span className="kotahi_author">{item.author}</span>
                     )}

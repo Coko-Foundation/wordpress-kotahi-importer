@@ -9,24 +9,36 @@
 	"example": {},
 	"attributes": {
     "workingUrl": {
-			"type": "string"
-		},
-		"numberOfPosts": {
-			"type": "number"
-		},
-		"showHeader": {
-			"type": "boolean"
-		},
-		"blockHeader": {
-			"type": "string"
-		},
-		"showAuthor": {
-			"type": "boolean"
-		},
-		"showDate": {
-			"type": "boolean"
-		}
-	},
+      "type": "string"
+    },
+    "numberOfPosts": {
+      "type": "string"
+    },
+    "showHeader": {
+      "type": "boolean"
+    },
+    "blockHeader": {
+      "type": "string"
+    },
+    "showAuthor": {
+      "type": "boolean"
+    },
+    "showDate": {
+      "type": "boolean"
+    },
+    "showTopic": {
+      "type": "boolean"
+    },
+    "styleType": {
+      "type": "string"
+    },
+    "useCollection": {
+      "type": "boolean"
+    },
+    "collectionName": {
+      "type": "string"
+    }
+  },
 	"supports": {
 		"color": {
 			"background": false,
