@@ -26,13 +26,15 @@ To build the plugin only if the `build/index.js` is not minified, run `npm run b
 
 There are two major parts of this, the editing interface and the rendering interface. The editing interface is a block that can be added to a post or page – in the list of possible blocks, you'll see "Kotahi Importer". When that's chosen, there are a bunch of options at the right; choose them and save them. This is a React component.
 
-By default, we're showing the most recent posts. If you choose "collection" or "topic", you can choose to show the posts from a collection or topic, if they exist.
+Also check if the api folder with below files shown in screenshot are present in your cms file browser and are published to flax via kotahi app for the `wordpress-kotahi-importer` plugin to fetch data!
 
-The rendering interface is what's used to render the block when the client requests the page or post. Rendering is done in PHP; it takes the props that it's getting and loads the data from Flax or Kotahi, and then renders the list of articles as HTML. This is dynamic, so it's done every time the user opens the page.
+![articles api](images/articles.png)
 
-## Current issues
+![collections api](images/collections.png)
 
- - There are two different ways this could be done: pulling from Flax, or pulling from Kotahi's GraphQL interface. Getting data from Flax is relatively easy, but it's not as flexible as getting data from Kotahi. The current implementation is pulling from Flax, but that only lets us select what's available in the Flax template. (You could get information from a collection if you pointed the Flax implementation at a Flax URL that pulled data from a collection.) I had trouble getting data out Kotahi's GraphQL API, though that should be fairly straightforward to implement. 
+By default, we're showing the most recent posts fetched from the flax api URL's e.g., http://localhost:8081/kotahi/api/articles.json and collections from http://localhost:8081/kotahi/api/collections.json. If you choose "collection", you can choose to show the posts from a collection, if they exist.
+
+The rendering interface is what's used to render the block when the client requests the page or post. Rendering is done in PHP; it takes the props that it's getting and loads the data from Flax api, and then renders the list of articles as HTML. This is dynamic, so it's done every time the user opens the page.
 
 ## Future work
 
