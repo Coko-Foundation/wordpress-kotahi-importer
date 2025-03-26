@@ -11,6 +11,15 @@
     "workingUrl": {
       "type": "string"
     },
+    "flaxUrl": {
+      "type": "string"
+    },
+    "groupId": {
+      "type": "string"
+    },
+    "groups": {
+      "type": "array"
+    },
     "numberOfPosts": {
       "type": "number"
     },

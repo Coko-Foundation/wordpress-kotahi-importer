@@ -1,43 +1,52 @@
 {
-	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 3,
-	"name": "create-block/kotahi-importer",
-	"version": "0.1.0",
-	"title": "Kotahi Importer",
-	"category": "widgets",
-	"description": "Link to Kotahi articles.",
-	"example": {},
-	"attributes": {
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "create-block/kotahi-importer",
+  "version": "0.1.0",
+  "title": "Kotahi Importer",
+  "category": "widgets",
+  "description": "Link to Kotahi articles.",
+  "example": {},
+  "attributes": {
     "workingUrl": {
-			"type": "string"
-		},
-		"numberOfPosts": {
-			"type": "number"
-		},
-		"showHeader": {
-			"type": "boolean"
-		},
-		"blockHeader": {
-			"type": "string"
-		},
-		"showAuthor": {
-			"type": "boolean"
-		},
-		"showDate": {
-			"type": "boolean"
-		}
-	},
-	"supports": {
-		"color": {
-			"background": false,
-			"text": true
-		},
-		"html": false,
-		"typography": {
-			"fontSize": true
-		}
-	},
-	"textdomain": "kotahi-importer",
-	"editorScript": "file:./index.js",
-	"render": "file:./render.php"
+      "type": "string"
+    },
+    "flaxUrl": {
+      "type": "string"
+    },
+    "groupId": {
+      "type": "string"
+    },
+    "groups": {
+      "type": "array"
+    },
+    "numberOfPosts": {
+      "type": "number"
+    },
+    "showHeader": {
+      "type": "boolean"
+    },
+    "blockHeader": {
+      "type": "string"
+    },
+    "showAuthor": {
+      "type": "boolean"
+    },
+    "showDate": {
+      "type": "boolean"
+    }
+  },
+  "supports": {
+    "color": {
+      "background": false,
+      "text": true
+    },
+    "html": false,
+    "typography": {
+      "fontSize": true
+    }
+  },
+  "textdomain": "kotahi-importer",
+  "editorScript": "file:./index.js",
+  "render": "file:./render.php"
 }
