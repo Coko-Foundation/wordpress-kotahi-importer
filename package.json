@@ -1,23 +1,23 @@
 {
-	"name": "kotahi-importer",
-	"version": "0.1.0",
-	"description": "Link to articles in Kotahi.",
-	"author": "Dan Visel <dbvisel@gmail.com>",
-	"license": "GPL-2.0-or-later",
-	"main": "build/index.js",
-	"scripts": {
-		"build": "wp-scripts build  --webpack-copy-php",
-		"format": "wp-scripts format",
-		"lint:css": "wp-scripts lint-style",
-		"lint:js": "wp-scripts lint-js",
-		"packages-update": "wp-scripts packages-update",
-		"plugin-zip": "wp-scripts plugin-zip",
-		"start": "wp-scripts start  --webpack-copy-php",
-		"env": "wp-env"
-	},
-	"devDependencies": {
-		"@wordpress/env": "^10.8.0",
-		"@wordpress/scripts": "^30.0.2"
-	},
-	"packageManager": "yarn@1.22.19+sha1.4ba7fc5c6e704fce2066ecbfb0b0d8976fe62447"
+  "name": "kotahi-importer",
+  "version": "0.2.0",
+  "description": "Link to articles in Kotahi.",
+  "author": "Dan Visel <dbvisel@gmail.com>",
+  "license": "GPL-2.0-or-later",
+  "main": "build/index.js",
+  "scripts": {
+    "build": "wp-scripts build  --webpack-copy-php",
+    "format": "wp-scripts format",
+    "lint:css": "wp-scripts lint-style",
+    "lint:js": "wp-scripts lint-js",
+    "packages-update": "wp-scripts packages-update",
+    "plugin-zip": "wp-scripts plugin-zip",
+    "start": "wp-scripts start  --webpack-copy-php",
+    "env": "wp-env"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^10.8.0",
+    "@wordpress/scripts": "^30.0.2"
+  },
+  "packageManager": "yarn@1.22.19+sha1.4ba7fc5c6e704fce2066ecbfb0b0d8976fe62447"
 }

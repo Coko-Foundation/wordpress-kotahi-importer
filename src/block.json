@@ -2,7 +2,7 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "create-block/kotahi-importer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Kotahi Importer",
   "category": "widgets",
   "description": "Link to Kotahi articles.",
@@ -34,6 +34,9 @@
     },
     "showDate": {
       "type": "boolean"
+    },
+    "styleType": {
+      "type": "string"
     }
   },
   "supports": {
@@ -48,5 +51,6 @@
   },
   "textdomain": "kotahi-importer",
   "editorScript": "file:./index.js",
-  "render": "file:./render.php"
+  "render": "file:./render.php",
+  "style": "file:./style.css"
 }

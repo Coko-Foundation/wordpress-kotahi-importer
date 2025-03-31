@@ -3,6 +3,12 @@ if (!function_exists('str_get_html'))   {
 	include('simplehtmldom_1_9_1/simple_html_dom.php');
 }
 
+if (!function_exists('enqueue_kotahi_stylesheet')) {
+	function  enqueue_kotahi_stylesheet() {
+		wp_enqueue_style('wordpress-kotahi-importer', plugin_dir_url(__FILE__) . 'style.css');
+	}
+}
+
 if (!function_exists('getPublishedManuscriptsForGroup')) {
 	function getPublishedManuscriptsForGroup($groupId, $serverUrl) {
 		$graphqlQuery = [
@@ -104,18 +110,21 @@ if (!function_exists('getUrlContent'))   {
 					$url = $flaxUrl.'/'.$manuscript['shortId'].'/index.html';
 					$date = $manuscript['published'];
 
-					if ($showAuthor && $author) {
-
-						$output = $output.'<span class="kotahi_author">'.$author.'</span>, ';
+					if ($showAuthor && $author && $styleType != 'blocks') {
+						$output = $output.'<span class="kotahi_author">'.$author.'</span>';
 					}
 
 					$output = $output . '<a class="kotahi_link" href="'.$url . '" target="_blank">' . $title . '</a>';
+
+					if ($showAuthor && $author && $styleType == 'blocks') {
+						$output = $output.'<span class="kotahi_author">'.$author.'</span>';
+					}
 
 					if ($showDate && $date) {
 						$timestamp = strtotime($date); 
 						if ($timestamp) {
 							$formattedDate = date('F j, Y, g:i A', $timestamp);
-							$output .= ', <span class="kotahi_date">' . $formattedDate . '</span>';
+							$output .= '<span class="kotahi_date">' . $formattedDate . '</span>';
 						} 
 					}
 
@@ -168,6 +177,8 @@ $styleType = '';
 if (! empty( $attributes['styleType'] ) ) {
 	$styleType = $attributes['styleType'];
 } 
+
+add_action('wp_enqueue_scripts', 'enqueue_kotahi_stylesheet');
 
 
 if($willWork) {
