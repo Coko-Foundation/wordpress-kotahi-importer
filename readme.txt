@@ -1,8 +1,8 @@
 === Kotahi Importer Block ===
-Contributors:      Dan Visel
+Contributors:      Dan Visel, Vukile Langa
 Tags:              block
 Tested up to:      6.6
-Stable tag:        0.1.0
+Stable tag:        0.2.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,9 @@ directory take precedence. For example, `/assets/screenshot-1.png` would win ove
 2. This is the second screen shot
 
 == Changelog ==
+
+= 0.2.0 =
+* Use Kotahi Server API for fetching articles
 
 = 0.1.0 =
 * Release

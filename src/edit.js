@@ -3,7 +3,7 @@
  *
  * @see https://developer.wordpress.org/block-editor/reference-guides/packages/packages-i18n/
  */
-import { __ } from "@wordpress/i18n";
+import { __ } from '@wordpress/i18n'
 
 /**
  * Imports the InspectorControls component, which is used to wrap
@@ -16,7 +16,7 @@ import { __ } from "@wordpress/i18n";
  * @see https://developer.wordpress.org/block-editor/reference-guides/packages/packages-block-editor/#inspectorcontrols
  * @see https://developer.wordpress.org/block-editor/reference-guides/packages/packages-block-editor/#useblockprops
  */
-import { InspectorControls, useBlockProps } from "@wordpress/block-editor";
+import { InspectorControls, useBlockProps } from '@wordpress/block-editor'
 
 /**
  * Imports the necessary components that will be used to create
@@ -32,7 +32,7 @@ import {
   ToggleControl,
   SelectControl,
   Button,
-} from "@wordpress/components";
+} from '@wordpress/components'
 
 /**
  * Imports the useEffect React Hook. This is used to set an attribute when the
@@ -40,7 +40,7 @@ import {
  *
  * @see https://react.dev/reference/react/useEffect
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react'
 
 /**
  * The edit function describes the structure of your block in the context of the
@@ -55,159 +55,407 @@ import { useEffect, useState } from "react";
  * @return {Element} Element to render.
  */
 
-const defaultKotahiUrl = "https://kotahidev.cloud68.co/kotahi/";
+// const defaultKotahiUrl = 'https://flax.fly.dev/journal/'
+const defaultKotahiServerUrl = 'https://kotahi-server-test.fly.dev'
 
-const defaultHeader = "Latest articles from Kotahi:";
+const defaultHeader = 'Latest articles from Kotahi:'
 
-const getDataFromUrl = async (url) => {
-  try {
-    const response = await fetch(url);
-    const htmlString = await response.text();
-    var doc = new DOMParser().parseFromString(htmlString, "text/html");
-    const articles = doc.querySelectorAll("article");
-    const data = Array.from(articles).map((article) => {
-      // console.log(article);
-      const articleUrl = article
-        .querySelector(".article-title a")
-        .getAttribute("href");
-      const title = article.querySelector(".article-title a").textContent;
-      const author = article.querySelector(".author-name").textContent;
-      const date = article.querySelector("time").textContent;
-      return { url: articleUrl, title, author, date };
-    });
-    return { success: true, data };
-  } catch (error) {
-    console.error("Error fetching!", error);
-    return { success: false, data: [] };
+const makeAPICall = async ({
+  graphQLQuery,
+  updatedRequestData,
+  group,
+  url,
+}) => {
+  const headers = {
+    'Content-Type': 'application/json',
+    'group-id': group.id,
   }
-};
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(graphQLQuery),
+    })
+
+    const responseData = await response.json()
+
+    return responseData
+  } catch (err) {
+    console.error('Error while making a API call.', {
+      err,
+    })
+
+    return false
+  }
+}
+
+const getGroupsFromKotahiApi = async serverUrl => {
+  try {
+    const graphQLQuery = {
+      query: `query groups {
+			groups {
+				id
+				name
+				configs {
+					active
+					flaxSiteUrl
+				}
+			}
+		}`,
+    }
+
+    const { data } = await makeAPICall({
+      graphQLQuery,
+      group: { id: '' },
+      url: `${serverUrl}/graphql`,
+    })
+
+    return data
+  } catch (error) {
+    console.error('Error fetching groups!', error)
+    return { success: false, data: [] }
+  }
+}
+
+const getPublishedManuscriptsForGroup = async (groupId, serverUrl) => {
+  try {
+    const graphQLQuery = {
+      query: `query GetPublishedManuscripts($groupId: ID!) {
+			publishedManuscripts(groupId: $groupId) {
+				manuscripts {
+				id
+				published
+				submission
+				authors {
+					firstName
+					lastName
+				}
+				shortId
+				}
+			}
+		}`,
+      variables: { groupId },
+    }
+
+    const { data } = await makeAPICall({
+      graphQLQuery,
+      group: { id: groupId },
+      url: `${serverUrl}/graphql`,
+    })
+
+    return data
+  } catch (error) {
+    console.error('Error fetching published articles for group!', error)
+    return { success: false, data: [] }
+  }
+}
+
+const getDataFromUrl = async url => {
+  try {
+    let graphQLQuery = {
+      query: `query groups {
+		  groups {
+					id
+					name
+		  }
+		}`,
+    }
+    await makeAPICall({
+      graphQLQuery,
+      group: { id: '' },
+      url: 'http://localhost:3000/graphql',
+    })
+
+    const response = await fetch(url)
+    const htmlString = await response.text()
+    var doc = new DOMParser().parseFromString(htmlString, 'text/html')
+
+    const articles = doc.querySelectorAll('article')
+    const data = Array.from(articles).flatMap(article => {
+      const articleTitleElement = article.querySelector('.article-title a')
+
+      if (articleTitleElement) {
+        const title = articleTitleElement.textContent
+        const articleUrl = articleTitleElement.getAttribute('href')
+        const author =
+          article.querySelector('.author-name')?.textContent || null
+        const date = article.querySelector('time')?.textContent || null
+
+        return { url: articleUrl, title, author, date }
+      }
+
+      // might be iplaces
+      const iPlacesList = article.querySelector('ul.journal-issue-list')
+
+      if (iPlacesList) {
+        return Array.from(iPlacesList.querySelectorAll('li')).map(li => {
+          const titleElement = li.querySelector('h3 a')
+          const authorElements = li.querySelectorAll('.author-name')
+          const authors = Array.from(authorElements).map(
+            author => author.textContent,
+          )
+
+          return {
+            url: titleElement?.getAttribute('href') || null,
+            title: titleElement?.textContent || null,
+            author: authors.join(', '),
+            date: li.querySelector('time')?.textContent || null,
+          }
+        })
+      }
+
+      return []
+    })
+    return { success: true, data }
+  } catch (error) {
+    console.error('Error fetching!', error)
+    return { success: false, data: [] }
+  }
+}
 
 const getCollections = async () => {
-  const collectionNames = [];
+  const collectionNames = []
   // TODO: fetch collectionNames from Kotahi GraphQL API
-  return collectionNames;
-};
+  return collectionNames
+}
 
 const getTopics = async () => {
-  const topicNames = [];
+  const topicNames = []
   // TODO: fetch topics from from Kotahi GraphQL API
-  return topicNames;
-};
+  return topicNames
+}
 
 export default function Edit({ attributes, setAttributes }) {
   const {
-    kotahiUrl,
-    numberOfPosts,
-    data,
-    showAuthor,
-    showDate,
-    showHeader,
+    // kotahiUrl,
     blockHeader,
-    workingUrl,
+    collectionName,
+    data,
+    flaxUrl,
+    groupId,
+    groups,
+    kotahiServerUrl,
+    numberOfPosts,
+    showAuthor,
+    showHeader,
+    showDate,
     styleType,
+    topicName,
     useCollection,
     useTopic,
-    collectionName,
-    topicName,
-  } = attributes;
+    workingUrl,
+  } = attributes
 
-  const [kotahiWorks, setKotahiWorks] = useState(Boolean(workingUrl));
-  const [status, setStatus] = useState("Check");
-  const [collectionNames, setCollectionNames] = useState([]);
-  const [topicNames, setTopicNames] = useState([]);
-  const [message, setMessage] = useState("");
+  const [kotahiWorks, setKotahiWorks] = useState(Boolean(workingUrl))
+  const [status, setStatus] = useState('Check')
+  const [collectionNames, setCollectionNames] = useState([])
+  const [topicNames, setTopicNames] = useState([])
+  const [message, setMessage] = useState('')
 
   useEffect(() => {
     // Is there a better way to do this?
     if (!numberOfPosts) {
-      setAttributes({ numberOfPosts: 5 });
+      setAttributes({ numberOfPosts: 5 })
     }
 
-    if (!kotahiUrl && !workingUrl) {
-      setAttributes({ kotahiUrl: defaultKotahiUrl });
+    if (!kotahiServerUrl && !workingUrl) {
+      setAttributes({ kotahiServerUrl: defaultKotahiServerUrl })
     }
 
     if (workingUrl) {
-      setAttributes({ kotahiUrl: workingUrl});
-      setStatus("Recheck");
+      setAttributes({ kotahiServerUrl: workingUrl })
+      setStatus('Recheck')
     }
 
     if (!blockHeader) {
-      setAttributes({ blockHeader: defaultHeader });
+      setAttributes({ blockHeader: defaultHeader })
     }
-  }, [numberOfPosts, data, workingUrl, setStatus, setAttributes, blockHeader]);
+  }, [numberOfPosts, data, workingUrl, setStatus, setAttributes, blockHeader])
+
+  useEffect(() => {
+    const handleGetPublishedManuscripts = async () => {
+      const { publishedManuscripts } = await getPublishedManuscriptsForGroup(
+        groupId,
+        workingUrl,
+      )
+
+      const { manuscripts } = publishedManuscripts
+
+      const parsedMannuscripts = manuscripts.map(manuscript => {
+        const { published, shortId, submission } = manuscript
+
+        const parsedSubmission = JSON.parse(submission)
+
+        const authors = parsedSubmission.$authors
+
+        const parsedAuthors =
+          authors
+            ?.map(author => `${author.firstName} ${author.lastName}`)
+            .join(', ') || []
+        return {
+          title: parsedSubmission.$title,
+          url: `${shortId}/index.html`,
+          author: parsedAuthors,
+          date: published,
+        }
+      })
+
+      const selectedGroup = groups.find(g => g.id === groupId)
+      const activeConfig = selectedGroup.configs.find(c => c.active)
+
+      setAttributes({ data: parsedMannuscripts })
+      setAttributes({
+        flaxUrl: `${activeConfig?.flaxSiteUrl || ''}/${
+          selectedGroup.label
+        }/articles/`,
+      })
+    }
+
+    handleGetPublishedManuscripts()
+  }, [groupId])
 
   useEffect(() => {
     const handleGetCollections = async () => {
-      const newCollectionNames = await getCollections();
-      return newCollectionNames;
-    };
+      const newCollectionNames = await getCollections()
+      return newCollectionNames
+    }
     if (useCollection) {
-      console.log("Looking for collections!");
-      const newCollectionNames = handleGetCollections();
+      console.log('Looking for collections!')
+      const newCollectionNames = handleGetCollections()
       if (newCollectionNames.length) {
-        console.log("Collections found: ", newCollectionNames);
-        setCollectionNames(newCollectionNames);
+        console.log('Collections found: ', newCollectionNames)
+        setCollectionNames(newCollectionNames)
       } else {
-        console.log("No collections found.");
-        setCollectionNames([]);
+        console.log('No collections found.')
+        setCollectionNames([])
         // Turn this on if you wnat to disable the selector when no collections are found
         // setAttributes({ useCollection: false });
       }
     }
-  }, [useCollection]);
+  }, [useCollection])
 
   useEffect(() => {
     const handleGetTopics = async () => {
-      const newTopicNames = await getTopics();
-      return newTopicNames;
-    };
+      const newTopicNames = await getTopics()
+      return newTopicNames
+    }
     if (useTopic) {
-      console.log("Looking for topics!");
-      const newTopicNames = handleGetTopics();
+      console.log('Looking for topics!')
+      const newTopicNames = handleGetTopics()
       if (newTopicNames.length) {
-        console.log("Topics found: ", newTopicNames);
-        setTopicNames(newTopicNames);
+        console.log('Topics found: ', newTopicNames)
+        setTopicNames(newTopicNames)
       } else {
-        console.log("No topics found.");
-        setTopicNames([]);
+        console.log('No topics found.')
+        setTopicNames([])
         // Turn this on if you wnat to disable the selector when no topics are found
         // setAttributes({ useTopic: false });
       }
     }
-  }, [useTopic]);
+  }, [useTopic])
 
   return (
     <>
       <InspectorControls>
-        <PanelBody title={__("Settings", "kotahi-importer")}>
-          <div style={{ display: "flex", alignItems: "center" }}>
+        <PanelBody title={__('Settings', 'kotahi-importer')}>
+          {/* <div style={{ display: 'flex', alignItems: 'center' }}>
             <TextControl
-              label={__("Flax URL", "kotahi-importer")}
+              label={__('Flax URL', 'kotahi-importer')}
               value={kotahiUrl}
-              onChange={(value) => {
-                setMessage("");
-                setAttributes({ kotahiUrl: value });
+              onChange={value => {
+                setMessage('')
+                setAttributes({ kotahiUrl: value })
               }}
             />
             <Button
               variant="secondary"
-              style={{ marginLeft: "1em", height: "30px" }}
+              style={{ marginLeft: '1em', height: '30px' }}
               onClick={async () => {
-                setMessage("");
-                setStatus("Loading...");
-                getDataFromUrl(kotahiUrl).then((result) => {
+                setMessage('')
+                setStatus('Loading...')
+                getDataFromUrl(kotahiUrl).then(result => {
                   if (result.success) {
-                    setAttributes({ data: result.data });
-                    setAttributes({ workingUrl: kotahiUrl });
-                    setStatus("Recheck");
-                    setKotahiWorks(true);
+                    setAttributes({ data: result.data })
+                    setAttributes({ workingUrl: kotahiUrl })
+                    setStatus('Recheck')
+                    setKotahiWorks(true)
                     // TODO: this should also get topics and collections!
                   } else {
-                    setStatus("Check");
-                    setMessage("URL failed.");
+                    setStatus('Check')
+                    setMessage('URL failed.')
                   }
-                });
+                })
+                // setTimeout(() => {
+                //   setAttributes({ workingUrl: kotahiUrl });
+                //   setStatus("Recheck");
+                // }, 1000);
+              }}
+            >
+              {status}
+            </Button>
+          </div> */}
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <TextControl
+              label={__('Kotahi Server URL', 'kotahi-importer')}
+              value={kotahiServerUrl}
+              onChange={value => {
+                setMessage('')
+                setAttributes({ kotahiServerUrl: value })
+              }}
+            />
+            <Button
+              variant="secondary"
+              style={{ marginLeft: '1em', height: '30px' }}
+              onClick={async () => {
+                setMessage('')
+                setStatus('Loading...')
+                getGroupsFromKotahiApi(kotahiServerUrl)
+                  .then(({ groups: kotahiGroups }) => {
+                    if (kotahiGroups) {
+                      setAttributes({
+                        groups: kotahiGroups.map(g => ({
+                          label: g.name,
+                          value: g.id,
+                          ...g,
+                        })),
+                      })
+                      setAttributes({ workingUrl: kotahiServerUrl })
+                      setStatus('Recheck')
+                      setKotahiWorks(true)
+
+                      if (kotahiGroups.length === 1) {
+                        setAttributes({
+                          groupId: groups[0].id,
+                        })
+                      }
+                    } else {
+                      setStatus('Check')
+                      setMessage(
+                        'Server URL failed. Is this Wordpress URL whitelisted?',
+                      )
+                    }
+                  })
+                  .catch(getGroupsError => {
+                    console.error('Error fetching groups:', getGroupsError)
+
+                    setStatus('Check')
+                    setMessage(
+                      'Server URL failed. Is this Wordpress URL whitelisted?',
+                    )
+                  })
+                // getDataFromUrl(kotahiUrl).then(result => {
+                //   if (result.success) {
+                //     setAttributes({ data: result.data })
+                //     setAttributes({ workingUrl: kotahiUrl })
+                //     setStatus('Recheck')
+                //     setKotahiWorks(true)
+                //     // TODO: this should also get topics and collections!
+                //   } else {
+                //     setStatus('Check')
+                //     setMessage('URL failed.')
+                //   }
+                // })
                 // setTimeout(() => {
                 //   setAttributes({ workingUrl: kotahiUrl });
                 //   setStatus("Recheck");
@@ -218,13 +466,32 @@ export default function Edit({ attributes, setAttributes }) {
             </Button>
           </div>
           {message && (
-            <p className="message" style={{ color: "red", marginTop: "-20px" }}>
+            <p className="message" style={{ color: 'red', marginTop: '-20px' }}>
               {message}
             </p>
           )}
+          {!!groups?.length && (
+            <SelectControl
+              value={groupId}
+              label={__('Choose group', 'kotahi-importer')}
+              options={[
+                {
+                  disabled: !!groupId,
+                  label: 'Select a group',
+                  value: undefined,
+                },
+                ...groups,
+              ]}
+              onChange={newGroup =>
+                setAttributes({
+                  groupId: newGroup,
+                })
+              }
+            />
+          )}
           <ToggleControl
             checked={useTopic}
-            label={__("Use topic", "kotahi-importer")}
+            label={__('Use topic', 'kotahi-importer')}
             onChange={() =>
               setAttributes({
                 useTopic: !useTopic,
@@ -235,11 +502,11 @@ export default function Edit({ attributes, setAttributes }) {
             (topicNames.length ? (
               <SelectControl
                 value={topicName}
-                label={__("Choose topic", "kotahi-importer")}
-                options={topicNames.map((thsiTopicName) => {
-                  return { label: thsiTopicName, value: thsiTopicName };
+                label={__('Choose topic', 'kotahi-importer')}
+                options={topicNames.map(thsiTopicName => {
+                  return { label: thsiTopicName, value: thsiTopicName }
                 })}
-                onChange={(newTopicName) =>
+                onChange={newTopicName =>
                   setAttributes({
                     topicName: newTopicName,
                   })
@@ -250,7 +517,7 @@ export default function Edit({ attributes, setAttributes }) {
             ))}
           <ToggleControl
             checked={useCollection}
-            label={__("Use collection", "kotahi-importer")}
+            label={__('Use collection', 'kotahi-importer')}
             onChange={() =>
               setAttributes({
                 useCollection: !useCollection,
@@ -261,14 +528,14 @@ export default function Edit({ attributes, setAttributes }) {
             (collectionNames.length ? (
               <SelectControl
                 value={collectionName}
-                label={__("Choose collection", "kotahi-importer")}
-                options={collectionNames.map((thisCollectionName) => {
+                label={__('Choose collection', 'kotahi-importer')}
+                options={collectionNames.map(thisCollectionName => {
                   return {
                     label: thisCollectionName,
                     value: thisCollectionName,
-                  };
+                  }
                 })}
-                onChange={(newCollectionName) =>
+                onChange={newCollectionName =>
                   setAttributes({
                     collectionName: newCollectionName,
                   })
@@ -280,7 +547,7 @@ export default function Edit({ attributes, setAttributes }) {
           <hr />
           <ToggleControl
             checked={showHeader}
-            label={__("Show header", "kotahi-importer")}
+            label={__('Show header', 'kotahi-importer')}
             onChange={() =>
               setAttributes({
                 showHeader: !showHeader,
@@ -289,16 +556,16 @@ export default function Edit({ attributes, setAttributes }) {
           />
           {showHeader && (
             <TextControl
-              label={__("header", "kotahi-importer")}
+              label={__('header', 'kotahi-importer')}
               value={blockHeader}
-              onChange={(value) => setAttributes({ blockHeader: value })}
+              onChange={value => setAttributes({ blockHeader: value })}
             />
           )}
           <TextControl
-            label={__("Max number of posts to show", "kotahi-importer")}
+            label={__('Max number of posts to show', 'kotahi-importer')}
             value={numberOfPosts}
             type="number"
-            onChange={(value) =>
+            onChange={value =>
               setAttributes({
                 numberOfPosts: value,
               })
@@ -306,7 +573,7 @@ export default function Edit({ attributes, setAttributes }) {
           />
           <ToggleControl
             checked={showAuthor}
-            label={__("Show author", "kotahi-importer")}
+            label={__('Show author', 'kotahi-importer')}
             onChange={() =>
               setAttributes({
                 showAuthor: !showAuthor,
@@ -315,7 +582,7 @@ export default function Edit({ attributes, setAttributes }) {
           />
           <ToggleControl
             checked={showDate}
-            label={__("Show date", "kotahi-importer")}
+            label={__('Show date', 'kotahi-importer')}
             onChange={() =>
               setAttributes({
                 showDate: !showDate,
@@ -325,14 +592,14 @@ export default function Edit({ attributes, setAttributes }) {
           <hr />
           <SelectControl
             value={styleType}
-            label={__("Choose style", "kotahi-importer")}
+            label={__('Choose style', 'kotahi-importer')}
             options={[
-              { label: "Bulleted list", value: "default" },
-              { label: "No bullets", value: "nobullets" },
-              { label: "Ordered list", value: "orderedlist" },
-              { label: "Blocks", value: "blocks" },
+              { label: 'Bulleted list', value: 'default' },
+              { label: 'No bullets', value: 'nobullets' },
+              { label: 'Ordered list', value: 'orderedlist' },
+              { label: 'Blocks', value: 'blocks' },
             ]}
-            onChange={(newStyleType) =>
+            onChange={newStyleType =>
               setAttributes({
                 styleType: newStyleType,
               })
@@ -360,10 +627,10 @@ export default function Edit({ attributes, setAttributes }) {
             {data
               .slice(0, Math.min(numberOfPosts, data.length))
               .map((item, index) => {
-                const linkingUrl = new URL(item.url, kotahiUrl);
+                const linkingUrl = new URL(item.url, flaxUrl)
                 return (
                   <li key={index} className="kotahi_article">
-                    {showAuthor && item.author && styleType !== "blocks" && (
+                    {showAuthor && item.author && styleType !== 'blocks' && (
                       <span className="kotahi_author">{item.author}</span>
                     )}
                     <a
@@ -373,16 +640,25 @@ export default function Edit({ attributes, setAttributes }) {
                     >
                       {item.title}
                     </a>
-                    {showAuthor && item.author && styleType === "blocks" && (
+                    {showAuthor && item.author && styleType === 'blocks' && (
                       <span className="kotahi_author">{item.author}</span>
                     )}
                     {showDate && item.date ? (
-                      <span className="kotahi_date">{item.date}</span>
+                      <span className="kotahi_date">
+                        {new Date(item.date).toLocaleString('en-US', {
+                          month: 'long',
+                          day: 'numeric',
+                          year: 'numeric',
+                          hour: 'numeric',
+                          minute: 'numeric',
+                          hour12: true,
+                        })}
+                      </span>
                     ) : (
-                      ""
+                      ''
                     )}
                   </li>
-                );
+                )
               })}
           </ul>
         ) : (
@@ -390,5 +666,5 @@ export default function Edit({ attributes, setAttributes }) {
         )}
       </div>
     </>
-  );
+  )
 }
