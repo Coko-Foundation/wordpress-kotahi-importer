@@ -9,6 +9,23 @@ if (!function_exists('enqueue_kotahi_stylesheet')) {
 	}
 }
 
+if (!function_exists('kotahi_importer_inline_styles')) {
+	function kotahi_importer_inline_styles() {
+		?>
+		<style>
+		  .nobullets { list-style-type: none; padding-inline: 0; }
+		  .orderedlist { list-style-type: decimal; }
+		  .blocks { list-style-type: none; display: flex; flex-wrap: wrap; margin: 0; padding: 0; gap: 1em; }
+		  .blocks li { display: flex; flex-direction: column; margin: 0; padding: 0; padding: 1em; border: 1px solid #ccc; border-radius: 5px; width: 40%; }
+		  .kotahi_author:after { content: ", "; margin-right: 0; }
+		  .kotahi_date:before { content: ", "; margin-right: 0; }
+		  .blocks .kotahi_author:after { content: ""; }
+		  .blocks .kotahi_date:before { content: ""; }
+		</style>
+		<?php
+	}
+}
+
 if (!function_exists('getPublishedManuscriptsForGroup')) {
 	function getPublishedManuscriptsForGroup($groupId, $serverUrl) {
 		$graphqlQuery = [
@@ -70,13 +87,26 @@ if (!function_exists('getPublishedManuscriptsForGroup')) {
  * @see https://github.com/WordPress/gutenberg/blob/trunk/docs/reference-guides/block-api/block-metadata.md#render
  */
 if (!function_exists('getUrlContent'))   {
-	function getUrlContent($url, $groupId, $flaxUrl, $max, $showDate, $showAuthor, $styleType) {
+	function getUrlContent($url, $groupId, $flaxUrl, $max, $showDate, $showAuthor, $styleType, $orderBy) {
 		try {
 			$manuscripts = getPublishedManuscriptsForGroup($groupId, $url);
 
 			if (!$manuscripts['success']) {
 				throw new Exception('Could not load data from Kotahi API.');
 			}
+
+			foreach ($manuscripts['data'] as &$manuscript) {
+				$manuscript['date'] = $manuscript['published'] ?? null;
+			}
+			
+			unset($manuscript);
+
+			usort($manuscripts['data'], function($a, $b) use ($orderBy) {
+				$aDate = isset($a['date']) ? strtotime($a['date']) : 0;
+				$bDate = isset($b['date']) ? strtotime($b['date']) : 0;
+			
+				return $orderBy === 'ascending' ? $aDate <=> $bDate : $bDate <=> $aDate;
+			});
 
 			$output = '<ul class="kotahi_list '.$styleType.'">';
 			$count = 0;
@@ -88,22 +118,37 @@ if (!function_exists('getUrlContent'))   {
 
 					$submission = json_decode($manuscript['submission']);
 					$title = $submission->{'$title'};
+					$doi = '';
+					$status = '';
 					$authors = [];
+
+					if (property_exists($submission, '$doi')) {
+						$doi = $submission->{'$doi'};
+					}
+
+					if (property_exists($submission, 'status')) {
+						$status = $submission->{'status'};
+					}
 
 					if (property_exists($submission, '$authors')) {
 						$authors = $submission->{'$authors'};
 					}
+
 					
 					$author = '';
 					$authorCount = count($authors);
 					$i = 0;
 
-					foreach($authors as $authorElement) {
-						$i++;
-						$author = $author.$authorElement->firstName." ".$authorElement->lastName;
+					if ($authorCount > 1) {
+						$author = $authors[0]->firstName." ".$authors[0]->lastName." et al.";
+					} else {
+						foreach($authors as $authorElement) {
+							$i++;
+							$author = $author.$authorElement->firstName." ".$authorElement->lastName;
 
-						if ($i < $authorCount) {
-							$author = $author.', ';
+							if ($i < $authorCount) {
+								$author = $author.', ';
+							}
 						}
 					}
 
@@ -120,12 +165,20 @@ if (!function_exists('getUrlContent'))   {
 						$output = $output.'<span class="kotahi_author">'.$author.'</span>';
 					}
 
+					if ($doi != '') {
+						$output = $output.'<span class="kotahi_doi">'.$doi.'</span>';
+					}
+
 					if ($showDate && $date) {
 						$timestamp = strtotime($date); 
 						if ($timestamp) {
-							$formattedDate = date('F j, Y, g:i A', $timestamp);
+							$formattedDate = date('F j, Y', $timestamp);
 							$output .= '<span class="kotahi_date">' . $formattedDate . '</span>';
 						} 
+					}
+
+					if ($status != '') {
+						$output = $output.'<span class="kotahi_status">'.$status.'</span>';
 					}
 
 					$output = $output . '</li>';	
@@ -148,6 +201,7 @@ $willWork = true; // Set this to false if we can't get it to work.
 $numberOfPosts = 5;
 $showDate = false;
 $showAuthor = false;
+$orderBy = 'descending';
 
 if (! empty( $attributes['workingUrl'] ) ) {
 	$url = $attributes['workingUrl'] ;
@@ -178,12 +232,18 @@ if (! empty( $attributes['styleType'] ) ) {
 	$styleType = $attributes['styleType'];
 } 
 
+if (! empty( $attributes['orderBy'])) {
+	$orderBy = $attributes['orderBy'];
+}
+
 add_action('wp_enqueue_scripts', 'enqueue_kotahi_stylesheet');
+
+add_action('wp_head', 'kotahi_importer_inline_styles');
 
 
 if($willWork) {
 	// Try to download the content.
-	$content = getUrlContent( $attributes['workingUrl'], $attributes['groupId'], $attributes['flaxUrl'], $numberOfPosts, $showDate, $showAuthor, $styleType );
+	$content = getUrlContent( $attributes['workingUrl'], $attributes['groupId'], $attributes['flaxUrl'], $numberOfPosts, $showDate, $showAuthor, $styleType, $orderBy );
 } else {
 	$content = `<p>Something is wrong with the settings.</p>`;
 }

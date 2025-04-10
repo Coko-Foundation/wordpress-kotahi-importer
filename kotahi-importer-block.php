@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Kotahi Importer
  * Description:       Link to articles on Kotahi.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.6
  * Requires PHP:      7.2
  * Author:            Dan Visel
