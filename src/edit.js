@@ -237,6 +237,7 @@ export default function Edit({ attributes, setAttributes }) {
     groups,
     kotahiServerUrl,
     numberOfPosts,
+    orderBy,
     showAuthor,
     showHeader,
     showDate,
@@ -287,17 +288,23 @@ export default function Edit({ attributes, setAttributes }) {
 
         const parsedSubmission = JSON.parse(submission)
 
-        const authors = parsedSubmission.$authors
+        const { $authors: authors, $doi: doi, status } = parsedSubmission
+
+        const fullAuthorList =
+          authors?.map(author => `${author.firstName} ${author.lastName}`) || []
 
         const parsedAuthors =
-          authors
-            ?.map(author => `${author.firstName} ${author.lastName}`)
-            .join(', ') || []
+          fullAuthorList.length > 1
+            ? `${fullAuthorList[0]} et al.`
+            : fullAuthorList.join(', ')
+
         return {
           title: parsedSubmission.$title,
           url: `${shortId}/index.html`,
           author: parsedAuthors,
           date: published,
+          doi,
+          status,
         }
       })
 
@@ -605,6 +612,19 @@ export default function Edit({ attributes, setAttributes }) {
               })
             }
           />
+          <SelectControl
+            value={orderBy}
+            label={__('Order by', 'kotahi-importer')}
+            options={[
+              { label: 'Ascending', value: 'ascending' },
+              { label: 'Descending', value: 'descending' },
+            ]}
+            onChange={newDirection =>
+              setAttributes({
+                orderBy: newDirection,
+              })
+            }
+          />
         </PanelBody>
       </InspectorControls>
       <div {...useBlockProps()}>
@@ -626,6 +646,13 @@ export default function Edit({ attributes, setAttributes }) {
           <ul className={styleType}>
             {data
               .slice(0, Math.min(numberOfPosts, data.length))
+              .sort((a, b) => {
+                const aFormatted = a?.date ? new Date(a.date).getTime() : 0
+                const bFormatted = b?.date ? new Date(b.date).getTime() : 0
+                return orderBy === 'ascending'
+                  ? aFormatted - bFormatted
+                  : bFormatted - aFormatted
+              })
               .map((item, index) => {
                 const linkingUrl = new URL(item.url, flaxUrl)
                 return (
@@ -643,19 +670,20 @@ export default function Edit({ attributes, setAttributes }) {
                     {showAuthor && item.author && styleType === 'blocks' && (
                       <span className="kotahi_author">{item.author}</span>
                     )}
+                    {item.doi && <span className="kotahi_doi">{item.doi}</span>}
                     {showDate && item.date ? (
                       <span className="kotahi_date">
                         {new Date(item.date).toLocaleString('en-US', {
                           month: 'long',
                           day: 'numeric',
                           year: 'numeric',
-                          hour: 'numeric',
-                          minute: 'numeric',
-                          hour12: true,
                         })}
                       </span>
                     ) : (
                       ''
+                    )}
+                    {item.status && (
+                      <span className="kotahi_status">{item.status}</span>
                     )}
                   </li>
                 )
