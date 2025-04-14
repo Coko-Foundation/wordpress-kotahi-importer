@@ -121,6 +121,7 @@ if (!function_exists('getUrlContent'))   {
 					$doi = '';
 					$status = '';
 					$authors = [];
+					$version = "";
 
 					if (property_exists($submission, '$doi')) {
 						$doi = $submission->{'$doi'};
@@ -132,6 +133,10 @@ if (!function_exists('getUrlContent'))   {
 
 					if (property_exists($submission, '$authors')) {
 						$authors = $submission->{'$authors'};
+					}
+
+					if (property_exists($submission, 'version')) {
+						$version = $submission->{'version'};
 					}
 
 					
@@ -163,6 +168,10 @@ if (!function_exists('getUrlContent'))   {
 
 					if ($showAuthor && $author && $styleType == 'blocks') {
 						$output = $output.'<span class="kotahi_author">'.$author.'</span>';
+					}
+
+					if ($version != '') {
+						$output = $output.'<span class="kotahi_version">Version '.$version.'</span>';
 					}
 
 					if ($doi != '') {

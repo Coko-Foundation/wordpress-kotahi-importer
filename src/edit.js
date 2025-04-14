@@ -288,7 +288,12 @@ export default function Edit({ attributes, setAttributes }) {
 
         const parsedSubmission = JSON.parse(submission)
 
-        const { $authors: authors, $doi: doi, status } = parsedSubmission
+        const {
+          $authors: authors,
+          $doi: doi,
+          status,
+          version,
+        } = parsedSubmission
 
         const fullAuthorList =
           authors?.map(author => `${author.firstName} ${author.lastName}`) || []
@@ -305,6 +310,7 @@ export default function Edit({ attributes, setAttributes }) {
           date: published,
           doi,
           status,
+          version,
         }
       })
 
@@ -669,6 +675,11 @@ export default function Edit({ attributes, setAttributes }) {
                     </a>
                     {showAuthor && item.author && styleType === 'blocks' && (
                       <span className="kotahi_author">{item.author}</span>
+                    )}
+                    {item.version && (
+                      <span className="kotahi_version">
+                        Version {item.version}
+                      </span>
                     )}
                     {item.doi && <span className="kotahi_doi">{item.doi}</span>}
                     {showDate && item.date ? (
