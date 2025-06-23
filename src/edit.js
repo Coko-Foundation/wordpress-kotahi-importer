@@ -236,6 +236,7 @@ export default function Edit({ attributes, setAttributes }) {
     groupId,
     groups,
     kotahiServerUrl,
+    limitNumberOfPosts,
     numberOfPosts,
     orderBy,
     showAuthor,
@@ -256,7 +257,7 @@ export default function Edit({ attributes, setAttributes }) {
 
   useEffect(() => {
     // Is there a better way to do this?
-    if (!numberOfPosts) {
+    if (limitNumberOfPosts && !numberOfPosts) {
       setAttributes({ numberOfPosts: 5 })
     }
 
@@ -293,6 +294,7 @@ export default function Edit({ attributes, setAttributes }) {
           $doi: doi,
           status,
           version,
+          datePublished,
         } = parsedSubmission
 
         const fullAuthorList =
@@ -307,7 +309,7 @@ export default function Edit({ attributes, setAttributes }) {
           title: parsedSubmission.$title,
           url: `${shortId}/index.html`,
           author: parsedAuthors,
-          date: published,
+          date: datePublished || published,
           doi,
           status,
           version,
@@ -574,16 +576,26 @@ export default function Edit({ attributes, setAttributes }) {
               onChange={value => setAttributes({ blockHeader: value })}
             />
           )}
-          <TextControl
-            label={__('Max number of posts to show', 'kotahi-importer')}
-            value={numberOfPosts}
-            type="number"
-            onChange={value =>
-              setAttributes({
-                numberOfPosts: value,
-              })
+          <ToggleControl
+            checked={limitNumberOfPosts}
+            label={__('Limit number of posts', 'kotahi-importer')}
+            onChange={() =>
+              setAttributes({ limitNumberOfPosts: !limitNumberOfPosts })
             }
           />
+          {limitNumberOfPosts && (
+            <TextControl
+              label={__('Max number of posts to show', 'kotahi-importer')}
+              min={0}
+              onChange={value =>
+                setAttributes({
+                  numberOfPosts: value,
+                })
+              }
+              type="number"
+              value={numberOfPosts}
+            />
+          )}
           <ToggleControl
             checked={showAuthor}
             label={__('Show author', 'kotahi-importer')}
@@ -651,7 +663,12 @@ export default function Edit({ attributes, setAttributes }) {
         {kotahiWorks && data && data.length ? (
           <ul className={styleType}>
             {data
-              .slice(0, Math.min(numberOfPosts, data.length))
+              .slice(
+                0,
+                limitNumberOfPosts
+                  ? Math.min(numberOfPosts, data.length)
+                  : data.length,
+              )
               .sort((a, b) => {
                 const aFormatted = a?.date ? new Date(a.date).getTime() : 0
                 const bFormatted = b?.date ? new Date(b.date).getTime() : 0

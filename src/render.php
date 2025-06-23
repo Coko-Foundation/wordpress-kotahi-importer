@@ -76,6 +76,27 @@ if (!function_exists('getPublishedManuscriptsForGroup')) {
 	}
 }
 
+if (!function_exists("parseToIsoTimestamp")) {
+	function parseToIsoTimestamp($dateString) {
+		$formats = ['m.d.Y', 'm.d.y'];
+
+		foreach ($formats as $format) {
+			$date = DateTime::createFromFormat($format, $dateString, new DateTimeZone('UTC'));
+			if ($date) {
+				$year = (int)$date->format('Y');
+				
+				if ($year < 100) {
+					$date->setDate(2000 + $year, (int)$date->format('m'), (int)$date->format('d'));
+				}
+
+				return $date->format('Y-m-d\TH:i:s.v\Z');
+			}
+		}
+
+		return null;
+	}
+}
+
 /**
  * PHP file to use when rendering the block type on the server to show on the front end.
  *
@@ -87,7 +108,7 @@ if (!function_exists('getPublishedManuscriptsForGroup')) {
  * @see https://github.com/WordPress/gutenberg/blob/trunk/docs/reference-guides/block-api/block-metadata.md#render
  */
 if (!function_exists('getUrlContent'))   {
-	function getUrlContent($url, $groupId, $flaxUrl, $max, $showDate, $showAuthor, $styleType, $orderBy) {
+	function getUrlContent($url, $groupId, $flaxUrl, $limitPosts, $max, $showDate, $showAuthor, $styleType, $orderBy) {
 		try {
 			$manuscripts = getPublishedManuscriptsForGroup($groupId, $url);
 
@@ -97,6 +118,18 @@ if (!function_exists('getUrlContent'))   {
 
 			foreach ($manuscripts['data'] as &$manuscript) {
 				$manuscript['date'] = $manuscript['published'] ?? null;
+
+				$submission = json_decode($manuscript['submission']);
+
+				if (property_exists($submission, 'datePublished')) {
+					$parsedDate = parseToIsoTimestamp($submission->{'datePublished'});
+
+					if ($parsedDate) {
+						$manuscript['date'] = $parsedDate;
+					}
+				}
+
+				echo "manuscript['date']".$manuscript['date']."<br/>";
 			}
 			
 			unset($manuscript);
@@ -112,7 +145,7 @@ if (!function_exists('getUrlContent'))   {
 			$count = 0;
 
 			foreach($manuscripts['data'] as $manuscript) {
-				if ($count < $max) {
+				if (!$limitPosts || $count < $max) {
 					$count = $count + 1;
 					$output = $output.'<li class="kotahi_article">';
 
@@ -158,7 +191,9 @@ if (!function_exists('getUrlContent'))   {
 					}
 
 					$url = $flaxUrl.'/'.$manuscript['shortId'].'/index.html';
-					$date = $manuscript['published'];
+					$date = $manuscript['date'];
+
+					// echo "manuscript date".$manuscript['published'];
 
 					if ($showAuthor && $author && $styleType != 'blocks') {
 						$output = $output.'<span class="kotahi_author">'.$author.'</span>';
@@ -207,6 +242,7 @@ if (!function_exists('getUrlContent'))   {
 $header = "";
 $url = '';
 $willWork = true; // Set this to false if we can't get it to work.
+$limitNumberOfPosts = false;
 $numberOfPosts = 5;
 $showDate = false;
 $showAuthor = false;
@@ -222,6 +258,10 @@ if (! empty( $attributes['workingUrl'] ) ) {
 $header = '';
 if( ! empty( $attributes['blockHeader'] ) && ! empty( $attributes['showHeader'] ) ) {
 	$header = '<h4>' . $attributes['blockHeader'] .'</h4>';
+}
+
+if (! empty( $attributes['limitNumberOfPosts'] ) ) {
+	$limitNumberOfPosts = $attributes['limitNumberOfPosts'];
 }
 
 if (! empty( $attributes['numberOfPosts'] ) ) {
@@ -252,7 +292,7 @@ add_action('wp_head', 'kotahi_importer_inline_styles');
 
 if($willWork) {
 	// Try to download the content.
-	$content = getUrlContent( $attributes['workingUrl'], $attributes['groupId'], $attributes['flaxUrl'], $numberOfPosts, $showDate, $showAuthor, $styleType, $orderBy );
+	$content = getUrlContent( $attributes['workingUrl'], $attributes['groupId'], $attributes['flaxUrl'], $limitNumberOfPosts, $numberOfPosts, $showDate, $showAuthor, $styleType, $orderBy );
 } else {
 	$content = `<p>Something is wrong with the settings.</p>`;
 }
