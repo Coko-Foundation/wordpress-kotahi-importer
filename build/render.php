@@ -128,8 +128,6 @@ if (!function_exists('getUrlContent'))   {
 						$manuscript['date'] = $parsedDate;
 					}
 				}
-
-				echo "manuscript['date']".$manuscript['date']."<br/>";
 			}
 			
 			unset($manuscript);
@@ -192,8 +190,6 @@ if (!function_exists('getUrlContent'))   {
 
 					$url = $flaxUrl.'/'.$manuscript['shortId'].'/index.html';
 					$date = $manuscript['date'];
-
-					// echo "manuscript date".$manuscript['published'];
 
 					if ($showAuthor && $author && $styleType != 'blocks') {
 						$output = $output.'<span class="kotahi_author">'.$author.'</span>';
