@@ -2,7 +2,7 @@
 Contributors:      Dan Visel, Vukile Langa
 Tags:              block
 Tested up to:      6.6
-Stable tag:        0.4.1
+Stable tag:        0.4.2
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,9 @@ directory take precedence. For example, `/assets/screenshot-1.png` would win ove
 2. This is the second screen shot
 
 == Changelog ==
+
+= 0.4.2 =
+* Fixed parsing of publication date
 
 = 0.4.1 =
 * Removed debugging messages

@@ -190,6 +190,10 @@ if (!function_exists('getUrlContent'))   {
 
 					$url = $flaxUrl.'/'.$manuscript['shortId'].'/index.html';
 					$date = $manuscript['date'];
+					
+					if (property_exists($submission, 'datePublished')) {
+						$date = $submission->{'datePublished'};
+					}
 
 					if ($showAuthor && $author && $styleType != 'blocks') {
 						$output = $output.'<span class="kotahi_author">'.$author.'</span>';

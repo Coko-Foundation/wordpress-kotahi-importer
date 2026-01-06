@@ -226,6 +226,19 @@ const getTopics = async () => {
   return topicNames
 }
 
+const parseDate = input => {
+  console.log('parsing', input)
+  if (!input || typeof input !== 'string') return null
+
+  const rawDate = new Date(input)
+
+  if (isNaN(rawDate.getTime())) {
+    return null
+  }
+
+  return rawDate.toISOString()
+}
+
 export default function Edit({ attributes, setAttributes }) {
   const {
     // kotahiUrl,
@@ -309,7 +322,7 @@ export default function Edit({ attributes, setAttributes }) {
           title: parsedSubmission.$title,
           url: `${shortId}/index.html`,
           author: parsedAuthors,
-          date: datePublished || published,
+          date: parseDate(datePublished || published),
           doi,
           status,
           version,
